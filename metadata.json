@@ -1,0 +1,8 @@
+{
+  "name": "Intercontinental Web Radio",
+  "description": "Aplicativo oficial da Intercontinental Web Radio com conexão rápida para tablet e smartphone, áudio ao vivo e display Liquid Gold.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,174 @@
+@import "tailwindcss";
+
+:root {
+  --bg-dark: #080705;
+  --gold-light: #fff3b0;
+  --gold-mid: #f5c542;
+  --gold-deep: #9e6b11;
+  --gold-liquid: linear-gradient(135deg, #fff6bd 0%, #e7b93c 28%, #9c670e 62%, #ffd76a 100%);
+  --gold-border: rgba(245, 197, 66, 0.36);
+  --card-glass: rgba(24, 19, 10, 0.84);
+  --text-main: #fffaf0;
+  --text-sub: #d2c29e;
+  --live-red: #ff3b30;
+
+  /* Temas das Telas LCD */
+  --lcd-bg: linear-gradient(180deg, #ffeb8a 0%, #f5c531 55%, #d99f14 100%);
+  --lcd-border: #fff4b8;
+  --lcd-glow: rgba(245, 197, 66, 0.44);
+  --lcd-ink: #110e05;
+  --lcd-ink-soft: rgba(17, 14, 5, 0.72);
+  --lcd-grid: rgba(17, 14, 5, 0.06);
+}
+
+[data-lcd="cyan"] {
+  --lcd-bg: linear-gradient(180deg, #bdf8ff 0%, #5ce1e6 55%, #22a4b5 100%);
+  --lcd-border: #dcfeff;
+  --lcd-glow: rgba(92, 225, 230, 0.44);
+  --lcd-ink: #04181d;
+  --lcd-ink-soft: rgba(4, 24, 29, 0.74);
+  --lcd-grid: rgba(4, 24, 29, 0.07);
+}
+
+[data-lcd="emerald"] {
+  --lcd-bg: linear-gradient(180deg, #ccffc2 0%, #6ee86a 55%, #31b03c 100%);
+  --lcd-border: #e7ffe3;
+  --lcd-glow: rgba(110, 232, 106, 0.44);
+  --lcd-ink: #071b09;
+  --lcd-ink-soft: rgba(7, 27, 9, 0.74);
+  --lcd-grid: rgba(7, 27, 9, 0.07);
+}
+
+html,
+body {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: radial-gradient(circle at top, #261e0d 0%, #070604 100%);
+  color: var(--text-main);
+  min-height: 100dvh;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.font-lcd {
+  font-family: 'Orbitron', ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.text-gold-gradient {
+  background: var(--gold-liquid);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.bg-gold-liquid {
+  background: var(--gold-liquid);
+}
+
+.lcd-panel-surface {
+  background: var(--lcd-bg);
+  border: 2.5px solid var(--lcd-border);
+  color: var(--lcd-ink);
+  box-shadow:
+    0 0 26px var(--lcd-glow),
+    inset 0 2px 6px rgba(255, 255, 255, 0.65),
+    inset 0 -3px 8px rgba(0, 0, 0, 0.35);
+  transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, color 0.3s ease;
+}
+
+.lcd-pixel-grid {
+  background-image:
+    linear-gradient(to right, var(--lcd-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--lcd-grid) 1px, transparent 1px);
+  background-size: 4px 4px;
+}
+
+/* Notas musicais flutuantes */
+@keyframes float-note {
+  0% {
+    transform: translateY(0) translateX(0) rotate(-10deg) scale(0.85);
+    opacity: 0;
+  }
+  15% {
+    opacity: var(--op, 0.45);
+  }
+  50% {
+    transform: translateY(-50vh) translateX(var(--drift, 18px)) rotate(12deg) scale(1.05);
+    opacity: var(--op, 0.45);
+  }
+  88% {
+    opacity: calc(var(--op, 0.45) * 0.55);
+  }
+  100% {
+    transform: translateY(-108vh) translateX(calc(var(--drift, 18px) * -0.5)) rotate(-8deg) scale(0.95);
+    opacity: 0;
+  }
+}
+
+.music-note {
+  position: absolute;
+  bottom: -50px;
+  left: var(--x, 50%);
+  font-size: var(--size, 22px);
+  background: var(--gold-liquid);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  opacity: 0;
+  filter: drop-shadow(0 0 8px rgba(245, 197, 66, 0.4));
+  animation: float-note var(--dur, 12s) linear var(--delay, 0s) infinite;
+}
+
+@keyframes gold-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(255, 215, 0, 0.7), 0 0 24px rgba(255, 215, 0, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 14px rgba(255, 215, 0, 0), 0 0 32px rgba(255, 215, 0, 0.8);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 215, 0, 0), 0 0 24px rgba(255, 215, 0, 0.55);
+  }
+}
+
+.btn-play-active {
+  animation: gold-pulse 1.9s infinite;
+}
+
+/* Volume slider acessível para toque (44px hitbox via padding) */
+.volume-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(245, 197, 66, 0.24);
+  outline: none;
+  cursor: pointer;
+}
+
+.volume-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--gold-liquid);
+  border: 2px solid #fff8dc;
+  cursor: pointer;
+  box-shadow: 0 0 12px rgba(245, 197, 66, 0.85);
+}
+
+.volume-slider::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #f5c542;
+  border: 2px solid #fff8dc;
+  cursor: pointer;
+  box-shadow: 0 0 12px rgba(245, 197, 66, 0.85);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .music-note,
+  .btn-play-active {
+    animation: none !important;
+  }
+}

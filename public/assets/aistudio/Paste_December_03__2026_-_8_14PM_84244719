@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Intercontinental Web Radio - Liquid Gold Deluxe</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --bg-dark: #080705;
+            --gold-light: #fff3b0;
+            --gold-mid: #f5c542;
+            --gold-deep: #9e6b11;
+            --gold-liquid: linear-gradient(135deg, #fff6bd 0%, #e7b93c 28%, #9c670e 62%, #ffd76a 100%);
+            --gold-border: rgba(245, 197, 66, 0.42);
+            --card-glass: rgba(26, 21, 11, 0.8);
+            --text-main: #fffaf0;
+            --text-sub: #d2c29e;
+            --live-red: #ff3b30;
+
+            /* Temas das Telas LCD */
+            --lcd-bg: linear-gradient(180deg, #ffeb8a 0%, #f5c531 55%, #d99f14 100%);
+            --lcd-border: #fff4b8;
+            --lcd-glow: rgba(245, 197, 66, 0.48);
+            --lcd-ink: #110e05;
+            --lcd-ink-soft: rgba(17, 14, 5, 0.76);
+            --lcd-grid: rgba(17, 14, 5, 0.06);
+        }
+
+        .phone-container[data-lcd="cyan"] {
+            --lcd-bg: linear-gradient(180deg, #bdf8ff 0%, #5ce1e6 55%, #22a4b5 100%);
+            --lcd-border: #dcfeff;
+            --lcd-glow: rgba(92, 225, 230, 0.48);
+            --lcd-ink: #04181d;
+            --lcd-ink-soft: rgba(4, 24, 29, 0.78);
+            --lcd-grid: rgba(4, 24, 29, 0.07);
+        }
+
+        .phone-container[data-lcd="emerald"] {
+            --lcd-bg: linear-gradient(180deg, #ccffc2 0%, #6ee86a 55%, #31b03c 100%);
+            --lcd-border: #e7ffe3;
+            --lcd-glow: rgba(110, 232, 106, 0.48);
+            --lcd-ink: #071b09;
+            --lcd-ink-soft: rgba(7, 27, 9, 0.78);
+            --lcd-grid: rgba(7, 27, 9, 0.07);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: radial-gradient(circle at top, #261e0d 0%, #070604 100%);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 15px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* ----- NOTAS E SÍMBOLOS MUSICAIS FLUTUANTES NO FUNDO ----- */
+        .floating-notes-layer {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 0;
+        }
+
+        .music-note {
+            position: absolute;
+            bottom: -50px;
+            left: var(--x, 50%);
+            font-size: var(--size, 24px);
+            background: var(--gold-liquid);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            opacity: 0;
+            filter: drop-shadow(0 0 10px rgba(245, 197, 66, 0.45));
+            animation: float-note var(--dur, 11s) linear var(--delay, 0s) infinite;
+        }
+
+        @keyframes float-note {
+            0% {
+                transform: translateY(0) translateX(0) rotate(-10deg) scale(0.85);
+                opacity: 0;
+            }
+            15% {
+                opacity: var(--op, 0.55);
+            }
+            50% {
+                transform: translateY(-50vh) translateX(var(--drift, 18px)) rotate(12deg) scale(1.05);
+                opacity: var(--op, 0.55);
+            }
+            88% {
+                opacity: calc(var(--op, 0.55) * 0.6);
+            }
+            100% {
+                transform: translateY(-108vh) translateX(calc(var(--drift, 18px) * -0.5)) rotate(-8deg) scale(0.95);
+                opacity: 0;
+            }
+        }
+
+        /* Moldura Smartphone Ouro Líquido */
+        .phone-container {
+            width: 100%;
+            max-width: 398px;
+            min-height: 875px;
+            background: linear-gradient(160deg, #1f190d 0%, #0d0b07 50%, #1e180c 100%);
+            border-radius: 42px;
+            border: 4px solid #d4af37;
+            box-shadow: 
+                0 28px 65px rgba(0, 0, 0, 0.88),
+                0 0 42px rgba(212, 175, 55, 0.28),
+                inset 0 0 22px rgba(255, 223, 100, 0.16);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            z-index: 2;
+        }
+
+        /* Notas musicais sutis também dentro do brilho do player */
+        .inner-notes-glow {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 1;
+            overflow: hidden;
+        }
+
+        .liquid-gold-glow {
+            position: absolute;
+            top: -120px;
+            left: -80px;
+            width: 520px;
+            height: 520px;
+            background: radial-gradient(circle, rgba(245, 197, 66, 0.26) 0%, rgba(184, 134, 11, 0.1) 45%, transparent 70%);
+            z-index: 1;
+            animation: liquid-flow 7s ease-in-out infinite alternate;
+            pointer-events: none;
+        }
+
+        .liquid-gold-bottom {
+            position: absolute;
+            bottom: -140px;
+            right: -90px;
+            width: 450px;
+            height: 450px;
+            background: radial-gradient(circle, rgba(255, 215, 0, 0.18) 0%, transparent 65%);
+            z-index: 1;
+            animation: liquid-flow 9s ease-in-out infinite alternate-reverse;
+            pointer-events: none;
+        }
+
+        @keyframes liquid-flow {
+            0% { transform: scale(1) translate(0, 0) rotate(0deg); }
+            100% { transform: scale(1.18) translate(20px, 30px) rotate(12deg); }
+        }
+
+        .player-wrapper {
+            position: relative;
+            z-index: 2;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 9px;
+            padding: 18px 16px;
+            backdrop-filter: blur(16px);
+            background: rgba(12, 10, 6, 0.56);
+        }
+
+        /* ----- HEADER ----- */
+        .header {
+            text-align: center;
+        }
+
+        .station-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255, 59, 48, 0.16);
+            border: 1px solid rgba(255, 59, 48, 0.48);
+            color: #ff736b;
+            font-size: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1.6px;
+            padding: 3px 12px;
+            border-radius: 20px;
+            margin-bottom: 4px;
+        }
+
+        .live-dot {
+            width: 7px;
+            height: 7px;
+            background-color: var(--live-red);
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--live-red);
+            animation: blink 1.2s infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.25; }
+        }
+
+        .radio-title {
+            font-size: 19px;
+            font-weight: 800;
+            letter-spacing: -0.2px;
+            background: var(--gold-liquid);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 2px 10px rgba(245, 197, 66, 0.35));
+        }
+
+        /* ----- DISPLAY LCD MULTI-COR ----- */
+        .lcd-panel {
+            background: var(--lcd-bg);
+            border: 2.5px solid var(--lcd-border);
+            border-radius: 18px;
+            padding: 10px 12px;
+            color: var(--lcd-ink);
+            box-shadow:
+                0 0 24px var(--lcd-glow),
+                inset 0 2px 6px rgba(255, 255, 255, 0.65),
+                inset 0 -3px 8px rgba(0, 0, 0, 0.35);
+            position: relative;
+            overflow: hidden;
+            transition: background 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease, color 0.35s ease;
+        }
+
+        .lcd-panel::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(to right, var(--lcd-grid) 1px, transparent 1px),
+                linear-gradient(to bottom, var(--lcd-grid) 1px, transparent 1px);
+            background-size: 4px 4px;
+            pointer-events: none;
+            z-index: 3;
+        }
+
+        .lcd-content {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .lcd-top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+            font-family: 'Orbitron', monospace;
+            font-size: 10px;
+            font-weight: 800;
+            color: var(--lcd-ink);
+            border-bottom: 1.5px solid var(--lcd-ink-soft);
+            padding-bottom: 5px;
+        }
+
+        .lcd-color-switcher {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+        }
+
+        .lcd-color-btn {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            border: 2px solid var(--lcd-ink);
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            opacity: 0.72;
+        }
+
+        .lcd-color-btn.active {
+            transform: scale(1.18);
+            opacity: 1;
+            box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.75);
+        }
+
+        .lcd-color-btn[data-theme="gold"] { background: #f5c542; }
+        .lcd-color-btn[data-theme="cyan"] { background: #29d8e8; }
+        .lcd-color-btn[data-theme="emerald"] { background: #37d647; }
+
+        /* Papel de Parede Maior Dentro da Tela LCD */
+        .lcd-wallpaper-frame {
+            width: 100%;
+            height: 164px;
+            border-radius: 12px;
+            border: 1.5px solid var(--lcd-ink);
+            position: relative;
+            overflow: hidden;
+            box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.45);
+        }
+
+        .lcd-wallpaper-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            filter: contrast(1.08) saturate(1.15);
+        }
+
+        .lcd-badge-pill {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            background: var(--lcd-bg);
+            border: 1.5px solid var(--lcd-ink);
+            color: var(--lcd-ink);
+            font-family: 'Orbitron', monospace;
+            font-size: 8px;
+            font-weight: 900;
+            padding: 3px 8px;
+            border-radius: 999px;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+        }
+
+        /* Analisador de Espectro Colorido Dentro do LCD */
+        .spectrum-box {
+            background: rgba(10, 10, 10, 0.9);
+            border: 1.5px solid var(--lcd-ink);
+            border-radius: 11px;
+            padding: 6px 8px 5px 8px;
+        }
+
+        .spectrum-header {
+            display: flex;
+            justify-content: space-between;
+            font-family: 'Orbitron', monospace;
+            font-size: 8px;
+            font-weight: 800;
+            color: #ffe885;
+            letter-spacing: 0.8px;
+            margin-bottom: 4px;
+        }
+
+        #spectrumCanvas {
+            width: 100%;
+            height: 60px;
+            display: block;
+            border-radius: 6px;
+        }
+
+        /* ----- PAINEL EXTERNO DE MÚSICA, ARTISTA E ÁLBUM (ANTES DOS CONTROLES) ----- */
+        .meta-info-card {
+            background: linear-gradient(145deg, rgba(36, 29, 14, 0.88), rgba(16, 13, 7, 0.92));
+            border: 1.5px solid var(--gold-border);
+            border-radius: 18px;
+            padding: 10px 13px;
+            box-shadow:
+                0 8px 20px rgba(0, 0, 0, 0.55),
+                inset 0 1px 0 rgba(255, 243, 176, 0.22);
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .meta-top-line {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 9px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--gold-mid);
+        }
+
+        .meta-song-title {
+            font-size: 16px;
+            font-weight: 800;
+            color: #fff9e6;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+        }
+
+        .meta-details-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            padding-top: 4px;
+            border-top: 1px solid rgba(245, 197, 66, 0.16);
+        }
+
+        .meta-pill {
+            background: rgba(255, 243, 176, 0.05);
+            border: 1px solid rgba(245, 197, 66, 0.18);
+            border-radius: 10px;
+            padding: 5px 8px;
+            min-width: 0;
+        }
+
+        .meta-pill-label {
+            font-size: 8px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+            color: var(--text-sub);
+            display: block;
+            margin-bottom: 1px;
+        }
+
+        .meta-pill-value {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--gold-light);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: block;
+        }
+
+        /* ----- CONTROLES DO PLAYER ----- */
+        .controls-section {
+            background: var(--card-glass);
+            border: 1px solid var(--gold-border);
+            border-radius: 24px;
+            padding: 12px 16px;
+            box-shadow: inset 0 1px 0 rgba(255, 243, 176, 0.15);
+        }
+
+        .volume-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .volume-icon {
+            color: var(--gold-mid);
+            font-size: 13px;
+        }
+
+        .volume-slider {
+            flex: 1;
+            -webkit-appearance: none;
+            height: 5px;
+            border-radius: 5px;
+            background: rgba(245, 197, 66, 0.22);
+            outline: none;
+        }
+
+        .volume-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--gold-liquid);
+            border: 2px solid #fff8dc;
+            cursor: pointer;
+            box-shadow: 0 0 12px rgba(245, 197, 66, 0.85);
+        }
+
+        .main-controls {
+            display: flex;
+            align-items: center;
+            justify-content: space-around;
+        }
+
+        .btn-icon {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(245, 197, 66, 0.28);
+            color: var(--text-main);
+            font-size: 18px;
+            cursor: pointer;
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.22s ease;
+        }
+
+        .btn-icon:active {
+            transform: scale(0.88);
+        }
+
+        .btn-icon.mute-active {
+            background: linear-gradient(135deg, #ff4b4b, #b80000);
+            border-color: #ff9e9e;
+            color: #ffffff;
+            box-shadow: 0 0 20px rgba(255, 59, 48, 0.85);
+            transform: scale(1.08);
+        }
+
+        .btn-icon.reload-active {
+            background: var(--gold-liquid);
+            border-color: #ffffff;
+            color: #141005;
+            box-shadow: 0 0 22px rgba(255, 223, 100, 0.95);
+        }
+
+        .btn-icon.reload-active i {
+            animation: spin-once 0.6s ease;
+        }
+
+        @keyframes spin-once {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .btn-play {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            background: var(--gold-liquid);
+            color: #161104;
+            font-size: 23px;
+            box-shadow: 
+                0 8px 25px rgba(245, 197, 66, 0.45),
+                inset 0 2px 4px rgba(255, 255, 255, 0.7);
+            border: 2px solid #fff3b0;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.25s ease;
+        }
+
+        .btn-play:active {
+            transform: scale(0.92);
+        }
+
+        .btn-play.is-playing {
+            background: linear-gradient(135deg, #fff7c2 0%, #ffd000 50%, #ff9900 100%);
+            border-color: #ffffff;
+            transform: scale(1.06);
+            animation: gold-pulse 1.8s infinite;
+        }
+
+        @keyframes gold-pulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(255, 215, 0, 0.75), 0 0 25px rgba(255, 215, 0, 0.6);
+            }
+            70% {
+                box-shadow: 0 0 0 14px rgba(255, 215, 0, 0), 0 0 32px rgba(255, 215, 0, 0.85);
+            }
+            100% {
+                box-shadow: 0 0 0 0 rgba(255, 215, 0, 0), 0 0 25px rgba(255, 215, 0, 0.6);
+            }
+        }
+
+        /* ----- AÇÕES SOCIAIS ----- */
+        .social-actions {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .action-card {
+            background: rgba(255, 243, 176, 0.05);
+            border: 1px solid rgba(245, 197, 66, 0.22);
+            border-radius: 16px;
+            padding: 9px 6px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            transition: all 0.22s ease;
+            text-decoration: none;
+            color: var(--text-main);
+        }
+
+        .action-card:active, .action-card.pressed {
+            transform: scale(0.93);
+            background: rgba(245, 197, 66, 0.25);
+            box-shadow: 0 0 16px rgba(245, 197, 66, 0.5);
+        }
+
+        .action-card.whatsapp {
+            border-color: rgba(37, 211, 102, 0.38);
+            background: rgba(37, 211, 102, 0.09);
+        }
+
+        .action-card.whatsapp i {
+            color: #25D366;
+        }
+
+        .action-card.fav-active {
+            background: linear-gradient(135deg, rgba(255, 59, 48, 0.35), rgba(180, 0, 20, 0.25));
+            border-color: #ff6b63;
+            box-shadow: 0 0 18px rgba(255, 59, 48, 0.55);
+        }
+
+        .action-card.fav-active .action-label {
+            color: #ffffff;
+        }
+
+        .action-icon {
+            font-size: 17px;
+            color: var(--gold-mid);
+        }
+
+        .action-label {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-sub);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Símbolos e Notas Musicais Flutuantes no Fundo da Tela -->
+    <div class="floating-notes-layer" id="floatingNotes"></div>
+
+    <div class="phone-container" id="phoneContainer" data-lcd="gold">
+        <div class="liquid-gold-glow"></div>
+        <div class="liquid-gold-bottom"></div>
+
+        <div class="player-wrapper">
+            
+            <!-- Header -->
+            <header class="header">
+                <div class="station-badge">
+                    <span class="live-dot"></span>
+                    AO VIVO
+                </div>
+                <h1 class="radio-title">Intercontinental Web Radio</h1>
+            </header>
+
+            <!-- Display LCD Multi-Cor com Papel de Parede Maior + Espectro Colorido -->
+            <section class="lcd-panel" aria-label="Display LCD">
+                <div class="lcd-content">
+                    <div class="lcd-top-bar">
+                        <span id="lcdDate">--/--/----</span>
+                        <span id="lcdTime">--:--:--</span>
+                        <div class="lcd-color-switcher" title="Trocar cor da tela LCD">
+                            <button type="button" class="lcd-color-btn active" data-theme="gold" aria-label="LCD Ouro"></button>
+                            <button type="button" class="lcd-color-btn" data-theme="cyan" aria-label="LCD Ciano"></button>
+                            <button type="button" class="lcd-color-btn" data-theme="emerald" aria-label="LCD Esmeralda"></button>
+                        </div>
+                    </div>
+
+                    <!-- Papel de Parede Ampliado Dentro da Tela LCD -->
+                    <div class="lcd-wallpaper-frame">
+                        <img src="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?q=80&w=800&auto=format&fit=crop" alt="Intercontinental Web Radio" class="lcd-wallpaper-img">
+                        <span class="lcd-badge-pill">LIQUID GOLD LCD</span>
+                    </div>
+
+                    <!-- Analisador de Espectro Colorido -->
+                    <div class="spectrum-box">
+                        <div class="spectrum-header">
+                            <span>COLOR SPECTRUM ANALYZER</span>
+                            <span id="spectrumStatus">STANDBY</span>
+                        </div>
+                        <canvas id="spectrumCanvas" width="320" height="60"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Informações Fora do Display e Antes dos Controles (Música, Artista e Álbum) -->
+            <section class="meta-info-card" aria-label="Informações da faixa">
+                <div class="meta-top-line">
+                    <span><i class="fa-solid fa-music"></i> MÚSICA NO AR</span>
+                    <span id="audioStateLabel">PAUSADO</span>
+                </div>
+                <div class="meta-song-title" id="trackTitle">Hits Internacionais</div>
+                <div class="meta-details-grid">
+                    <div class="meta-pill">
+                        <span class="meta-pill-label">Artista / Cantor</span>
+                        <span class="meta-pill-value" id="trackArtist">Intercontinental Web Radio</span>
+                    </div>
+                    <div class="meta-pill">
+                        <span class="meta-pill-label">Álbum / Seleção</span>
+                        <span class="meta-pill-value" id="trackAlbum">Liquid Gold Selection</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Controles do Player -->
+            <div class="controls-section">
+                <div class="volume-container">
+                    <i class="fa-solid fa-volume-low volume-icon"></i>
+                    <input type="range" class="volume-slider" min="0" max="100" value="85" id="volumeSlider">
+                    <i class="fa-solid fa-volume-high volume-icon"></i>
+                </div>
+
+                <div class="main-controls">
+                    <button class="btn-icon" title="Silenciar / Ativar Som" id="btnMute">
+                        <i class="fa-solid fa-volume-high" id="muteIcon"></i>
+                    </button>
+                    
+                    <button class="btn-play" id="btnPlay" title="Tocar / Pausar">
+                        <i class="fa-solid fa-play" id="playIcon"></i>
+                    </button>
+
+                    <button class="btn-icon" title="Sincronizar Ao Vivo" id="btnReload">
+                        <i class="fa-solid fa-rotate-right"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Botões Sociais -->
+            <div class="social-actions">
+                <a href="#" class="action-card whatsapp" id="btnZap" onclick="shareWhatsApp(); return false;">
+                    <i class="fa-brands fa-whatsapp action-icon"></i>
+                    <span class="action-label">WhatsApp</span>
+                </a>
+
+                <a href="#" class="action-card" id="btnShare" onclick="shareGeneral(); return false;">
+                    <i class="fa-solid fa-share-nodes action-icon"></i>
+                    <span class="action-label">Compartilhar</span>
+                </a>
+
+                <a href="#" class="action-card" id="btnFav" onclick="toggleFavorite(); return false;">
+                    <i class="fa-regular fa-heart action-icon" id="heartIcon"></i>
+                    <span class="action-label">Favoritar</span>
+                </a>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Áudio Streaming (URL oculta na interface) -->
+    <audio id="radioAudio" src="https://stream.zeno.fm/wzcgaal0dnltv" preload="none" crossorigin="anonymous"></audio>
+
+    <script>
+        // 0. Gerador de Notas e Símbolos Musicais Flutuantes
+        (function spawnFloatingNotes() {
+            const container = document.getElementById('floatingNotes');
+            if (!container) return;
+            const symbols = ['♪', '♫', '♬', '♩', '𝄞'];
+            const count = 18;
+
+            for (let i = 0; i < count; i++) {
+                const span = document.createElement('span');
+                span.className = 'music-note';
+                span.textContent = symbols[i % symbols.length];
+
+                const x = Math.floor((i / count) * 94 + Math.random() * 5);
+                const size = 18 + Math.floor(Math.random() * 18);
+                const dur = 9 + Math.floor(Math.random() * 8);
+                const delay = -(Math.random() * dur);
+                const drift = (Math.random() > 0.5 ? 1 : -1) * (12 + Math.floor(Math.random() * 20));
+                const op = (0.28 + Math.random() * 0.35).toFixed(2);
+
+                span.style.setProperty('--x', `${x}%`);
+                span.style.setProperty('--size', `${size}px`);
+                span.style.setProperty('--dur', `${dur}s`);
+                span.style.setProperty('--delay', `${delay}s`);
+                span.style.setProperty('--drift', `${drift}px`);
+                span.style.setProperty('--op', op);
+
+                container.appendChild(span);
+            }
+        })();
+
+        const phoneContainer = document.getElementById('phoneContainer');
+        const colorButtons = document.querySelectorAll('.lcd-color-btn');
+
+        const audio = document.getElementById('radioAudio');
+        const btnPlay = document.getElementById('btnPlay');
+        const playIcon = document.getElementById('playIcon');
+        const volumeSlider = document.getElementById('volumeSlider');
+        const btnMute = document.getElementById('btnMute');
+        const muteIcon = document.getElementById('muteIcon');
+        const btnReload = document.getElementById('btnReload');
+        const audioStateLabel = document.getElementById('audioStateLabel');
+        const spectrumStatus = document.getElementById('spectrumStatus');
+
+        const lcdDate = document.getElementById('lcdDate');
+        const lcdTime = document.getElementById('lcdTime');
+        const trackTitle = document.getElementById('trackTitle');
+        const trackArtist = document.getElementById('trackArtist');
+        const trackAlbum = document.getElementById('trackAlbum');
+
+        const canvas = document.getElementById('spectrumCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let isPlaying = false;
+        let audioCtx = null;
+        let analyser = null;
+        let sourceNode = null;
+        let freqData = null;
+        let useRealAudioData = false;
+        let phase = 0;
+
+        audio.volume = volumeSlider.value / 100;
+
+        // Troca de Cores da Tela LCD
+        colorButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const theme = btn.getAttribute('data-theme');
+                phoneContainer.setAttribute('data-lcd', theme);
+                colorButtons.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+            });
+        });
+
+        // Data e Hora em Tempo Real no LCD
+        function updateLCDClock() {
+            const now = new Date();
+            const dia = String(now.getDate()).padStart(2, '0');
+            const mes = String(now.getMonth() + 1).padStart(2, '0');
+            const ano = now.getFullYear();
+
+            const hora = String(now.getHours()).padStart(2, '0');
+            const min = String(now.getMinutes()).padStart(2, '0');
+            const seg = String(now.getSeconds()).padStart(2, '0');
+
+            lcdDate.textContent = `${dia}/${mes}/${ano}`;
+            lcdTime.textContent = `${hora}:${min}:${seg}`;
+        }
+        updateLCDClock();
+        setInterval(updateLCDClock, 1000);
+
+        // Web Audio API para Analisador de Espectro Real (com fallback harmônico se houver bloqueio CORS)
+        function setupAudioAnalyser() {
+            if (audioCtx) return;
+            try {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContextClass();
+                analyser = audioCtx.createAnalyser();
+                analyser.fftSize = 64;
+                analyser.smoothingTimeConstant = 0.82;
+
+                sourceNode = audioCtx.createMediaElementSource(audio);
+                sourceNode.connect(analyser);
+                analyser.connect(audioCtx.destination);
+
+                freqData = new Uint8Array(analyser.frequencyBinCount);
+                useRealAudioData = true;
+            } catch (e) {
+                useRealAudioData = false;
+            }
+        }
+
+        // Analisador de Espectro Colorido no LCD
+        function renderSpectrum() {
+            requestAnimationFrame(renderSpectrum);
+
+            const w = canvas.width;
+            const h = canvas.height;
+            ctx.clearRect(0, 0, w, h);
+
+            const barCount = 24;
+            const gap = 4;
+            const totalGap = gap * (barCount - 1);
+            const barWidth = (w - totalGap - 8) / barCount;
+            const startX = 4;
+
+            if (isPlaying && !audio.muted) {
+                phase += 0.14;
+                let hasSignal = false;
+
+                if (useRealAudioData && analyser && freqData) {
+                    analyser.getByteFrequencyData(freqData);
+                    hasSignal = freqData.some(v => v > 4);
+                }
+
+                for (let i = 0; i < barCount; i++) {
+                    let norm = 0;
+
+                    if (useRealAudioData && hasSignal) {
+                        const binIndex = Math.min(freqData.length - 1, Math.floor((i / barCount) * freqData.length * 0.75));
+                        norm = freqData[binIndex] / 255;
+                    } else {
+                        const waveA = Math.abs(Math.sin(phase + i * 0.35));
+                        const waveB = Math.abs(Math.cos(phase * 0.65 - i * 0.22));
+                        const beat = 0.55 + 0.45 * Math.abs(Math.sin(phase * 0.5));
+                        norm = Math.min(1, ((waveA * 0.6 + waveB * 0.4) * beat));
+                    }
+
+                    const barHeight = Math.max(4, norm * (h - 6));
+                    const x = startX + i * (barWidth + gap);
+                    const y = h - barHeight - 2;
+
+                    const grad = ctx.createLinearGradient(0, h - 2, 0, 2);
+                    grad.addColorStop(0, '#00f2fe');
+                    grad.addColorStop(0.35, '#22e584');
+                    grad.addColorStop(0.7, '#ffd000');
+                    grad.addColorStop(1, '#ff3b5c');
+
+                    ctx.fillStyle = grad;
+                    ctx.fillRect(x, y, barWidth, barHeight);
+
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(x, y, barWidth, 2);
+                }
+            } else {
+                for (let i = 0; i < barCount; i++) {
+                    const x = startX + i * (barWidth + gap);
+                    ctx.fillStyle = 'rgba(255, 223, 100, 0.28)';
+                    ctx.fillRect(x, h - 5, barWidth, 3);
+                }
+            }
+        }
+        renderSpectrum();
+
+        // Metadados ao Vivo da Zeno.FM (Música, Artista e Álbum)
+        function initMetadataStream() {
+            try {
+                const mountId = 'wzcgaal0dnltv';
+                const evtSource = new EventSource(`https://api.zeno.fm/mounts/metadata/subscribe/${mountId}`);
+                evtSource.onmessage = function(event) {
+                    try {
+                        const data = JSON.parse(event.data);
+                        if (data && data.streamTitle) {
+                            const fullTitle = data.streamTitle.trim();
+                            if (fullTitle.includes(' - ')) {
+                                const parts = fullTitle.split(' - ');
+                                trackArtist.textContent = parts[0].trim() || 'Intercontinental Web Radio';
+                                trackTitle.textContent = parts.slice(1).join(' - ').trim() || fullTitle;
+                            } else {
+                                trackTitle.textContent = fullTitle;
+                                trackArtist.textContent = 'Intercontinental Web Radio';
+                            }
+                        }
+                        if (data && data.album) {
+                            trackAlbum.textContent = data.album.trim();
+                        } else {
+                            trackAlbum.textContent = 'Intercontinental Live';
+                        }
+                    } catch (e) {}
+                };
+            } catch (e) {}
+        }
+        initMetadataStream();
+
+        // Play / Pause
+        function setPlayingUI(playing) {
+            isPlaying = playing;
+            if (playing) {
+                playIcon.className = 'fa-solid fa-pause';
+                btnPlay.classList.add('is-playing');
+                audioStateLabel.textContent = 'NO AR';
+                spectrumStatus.textContent = audio.muted ? 'MUTED' : 'LIVE AUDIO';
+            } else {
+                playIcon.className = 'fa-solid fa-play';
+                btnPlay.classList.remove('is-playing');
+                audioStateLabel.textContent = 'PAUSADO';
+                spectrumStatus.textContent = 'STANDBY';
+            }
+        }
+
+        btnPlay.addEventListener('click', async () => {
+            if (!isPlaying) {
+                try {
+                    setupAudioAnalyser();
+                    if (audioCtx && audioCtx.state === 'suspended') {
+                        await audioCtx.resume();
+                    }
+                    await audio.play();
+                    setPlayingUI(true);
+                } catch (err) {
+                    useRealAudioData = false;
+                    if (audio.hasAttribute('crossorigin')) {
+                        audio.removeAttribute('crossorigin');
+                        audio.load();
+                    }
+                    audio.play().then(() => setPlayingUI(true)).catch(() => setPlayingUI(false));
+                }
+            } else {
+                audio.pause();
+                setPlayingUI(false);
+            }
+        });
+
+        // Volume
+        volumeSlider.addEventListener('input', (e) => {
+            audio.volume = e.target.value / 100;
+            if (audio.volume > 0 && audio.muted) {
+                audio.muted = false;
+                btnMute.classList.remove('mute-active');
+                muteIcon.className = 'fa-solid fa-volume-high';
+                if (isPlaying) spectrumStatus.textContent = 'LIVE AUDIO';
+            }
+        });
+
+        // Mute
+        btnMute.addEventListener('click', () => {
+            audio.muted = !audio.muted;
+            if (audio.muted) {
+                btnMute.classList.add('mute-active');
+                muteIcon.className = 'fa-solid fa-volume-xmark';
+                if (isPlaying) spectrumStatus.textContent = 'MUTED';
+            } else {
+                btnMute.classList.remove('mute-active');
+                muteIcon.className = 'fa-solid fa-volume-high';
+                if (isPlaying) spectrumStatus.textContent = 'LIVE AUDIO';
+            }
+        });
+
+        // Reload / Sincronizar Ao Vivo
+        btnReload.addEventListener('click', () => {
+            btnReload.classList.add('reload-active');
+            setTimeout(() => btnReload.classList.remove('reload-active'), 650);
+
+            audio.load();
+            if (isPlaying) {
+                audio.play().catch(() => {});
+            }
+        });
+
+        function pulseActionCard(id) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.classList.add('pressed');
+            setTimeout(() => el.classList.remove('pressed'), 280);
+        }
+
+        // Compartilhar WhatsApp
+        function shareWhatsApp() {
+            pulseActionCard('btnZap');
+            const msg = encodeURIComponent('Estou ouvindo a *Intercontinental Web Radio* ao vivo! Ouça você também: ' + window.location.href);
+            window.open(`https://api.whatsapp.com/send?text=${msg}`, '_blank');
+        }
+
+        // Compartilhar Geral
+        function shareGeneral() {
+            pulseActionCard('btnShare');
+            if (navigator.share) {
+                navigator.share({
+                    title: 'Intercontinental Web Radio',
+                    text: 'Ouça a Intercontinental Web Radio ao vivo!',
+                    url: window.location.href
+                });
+            } else {
+                shareWhatsApp();
+            }
+        }
+
+        // Favoritar
+        function toggleFavorite() {
+            const btnFav = document.getElementById('btnFav');
+            const icon = document.getElementById('heartIcon');
+            pulseActionCard('btnFav');
+            if (icon.classList.contains('fa-regular')) {
+                icon.className = 'fa-solid fa-heart action-icon';
+                icon.style.color = '#ff4b4b';
+                btnFav.classList.add('fav-active');
+            } else {
+                icon.className = 'fa-regular fa-heart action-icon';
+                icon.style.color = '';
+                btnFav.classList.remove('fav-active');
+            }
+        }
+    </script>
+</body>
+</html>
