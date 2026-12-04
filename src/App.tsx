@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Bluetooth,
   Cast,
@@ -15,9 +15,11 @@ import {
   Play,
   QrCode,
   Radio,
+  RotateCcw,
   RotateCw,
   Search,
   Share2,
+  Sliders,
   Sparkles,
   Sun,
   Volume2,
@@ -41,6 +43,82 @@ const SLEEP_OPTIONS = [
   { label: '30m', value: 30 },
   { label: '60m', value: 60 },
 ] as const;
+
+interface EqBandConfig {
+  id: 'subBass' | 'lowMid' | 'highMid' | 'treble';
+  label: string;
+  freqLabel: string;
+  frequency: number;
+  type: BiquadFilterType;
+}
+
+const EQ_BANDS: readonly EqBandConfig[] = [
+  { id: 'subBass', label: 'Graves', freqLabel: '60 Hz', frequency: 60, type: 'lowshelf' },
+  { id: 'lowMid', label: 'Méd-Baix', freqLabel: '250 Hz', frequency: 250, type: 'peaking' },
+  { id: 'highMid', label: 'Méd-Alt', freqLabel: '1 kHz', frequency: 1000, type: 'peaking' },
+  { id: 'treble', label: 'Agudos', freqLabel: '8 kHz', frequency: 8000, type: 'highshelf' },
+] as const;
+
+type EqValues = Record<EqBandConfig['id'], number>;
+
+const DEFAULT_EQ: EqValues = {
+  subBass: 0,
+  lowMid: 0,
+  highMid: 0,
+  treble: 0,
+};
+
+const EQ_PRESETS: ReadonlyArray<{
+  name: string;
+  values: EqValues;
+}> = [
+  { name: 'Flat', values: { subBass: 0, lowMid: 0, highMid: 0, treble: 0 } },
+  { name: 'Bass Boost', values: { subBass: 7, lowMid: 3, highMid: -1, treble: 2 } },
+  { name: 'Vocal', values: { subBass: -2, lowMid: 2, highMid: 6, treble: 4 } },
+  { name: 'Liquid Gold', values: { subBass: 5, lowMid: 2, highMid: 4, treble: 6 } },
+];
+
+const FALLBACK_STUDIO_SVG =
+  'data:image/svg+xml;utf8,' +
+  encodeURIComponent(`
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 300" width="800" height="300">
+    <defs>
+      <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#191308"/>
+        <stop offset="50%" stop-color="#0b0905"/>
+        <stop offset="100%" stop-color="#221909"/>
+      </linearGradient>
+      <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#b8860b"/>
+        <stop offset="50%" stop-color="#fff3b0"/>
+        <stop offset="100%" stop-color="#d4af37"/>
+      </linearGradient>
+    </defs>
+    <rect width="800" height="300" fill="url(#bg)"/>
+    <circle cx="630" cy="110" r="110" fill="#f5c542" opacity="0.09"/>
+    <rect x="44" y="42" width="215" height="145" rx="14" fill="#120f08" stroke="url(#gold)" stroke-width="2.5"/>
+    <rect x="62" y="60" width="179" height="82" rx="8" fill="#1c1509"/>
+    <circle cx="112" cy="101" r="24" fill="none" stroke="#f5c542" stroke-width="2.5"/>
+    <circle cx="192" cy="101" r="24" fill="none" stroke="#f5c542" stroke-width="2.5"/>
+    <rect x="88" y="156" width="126" height="12" rx="6" fill="#f5c542" opacity="0.35"/>
+    <rect x="330" y="185" width="410" height="72" rx="12" fill="#171208" stroke="#d4af37" stroke-opacity="0.5" stroke-width="2"/>
+    <g fill="#f5c542" opacity="0.85">
+      <rect x="360" y="200" width="10" height="42" rx="3"/>
+      <rect x="385" y="200" width="10" height="42" rx="3"/>
+      <rect x="410" y="200" width="10" height="42" rx="3"/>
+      <rect x="435" y="200" width="10" height="42" rx="3"/>
+      <rect x="460" y="200" width="10" height="42" rx="3"/>
+      <rect x="485" y="200" width="10" height="42" rx="3"/>
+    </g>
+    <line x1="630" y1="220" x2="630" y2="128" stroke="url(#gold)" stroke-width="6" stroke-linecap="round"/>
+    <ellipse cx="630" cy="96" rx="28" ry="38" fill="#231b0b" stroke="url(#gold)" stroke-width="3"/>
+    <line x1="612" y1="88" x2="648" y2="88" stroke="#f5c542" stroke-width="2"/>
+    <line x1="612" y1="98" x2="648" y2="98" stroke="#f5c542" stroke-width="2"/>
+    <line x1="612" y1="108" x2="648" y2="108" stroke="#f5c542" stroke-width="2"/>
+    <text x="330" y="78" fill="#fff3b0" font-family="Arial, sans-serif" font-size="24" font-weight="800" letter-spacing="2">ESTÚDIO INTERCONTINENTAL</text>
+    <text x="330" y="108" fill="#d2c29e" font-family="Arial, sans-serif" font-size="15" font-weight="600">CONTROLE DE ÁUDIO · TRANSMISSÃO 24H</text>
+  </svg>
+`);
 
 export default function App() {
   const isOnline = useOnlineStatus();
@@ -117,10 +195,75 @@ export default function App() {
   const [syncSpinning, setSyncSpinning] = useState(false);
   const [shareFeedback, setShareFeedback] = useState(false);
   const [artistImgError, setArtistImgError] = useState(false);
+  const [studioImgSrc, setStudioImgSrc] = useState('./estudio-radio.jpg');
+  const [eqValues, setEqValues] = useState<EqValues>(DEFAULT_EQ);
+
+  const eqFiltersRef = useRef<Record<EqBandConfig['id'], BiquadFilterNode> | null>(null);
+  const wiredAnalyserRef = useRef<AnalyserNode | null>(null);
 
   useEffect(() => {
     setArtistImgError(false);
   }, [artistImageUrl]);
+
+  useEffect(() => {
+    const analyser = analyserRef.current;
+    if (!analyser || wiredAnalyserRef.current === analyser) return;
+
+    try {
+      const ctx = analyser.context;
+      if (!(ctx instanceof AudioContext)) return;
+
+      const subBass = ctx.createBiquadFilter();
+      subBass.type = 'lowshelf';
+      subBass.frequency.value = 60;
+
+      const lowMid = ctx.createBiquadFilter();
+      lowMid.type = 'peaking';
+      lowMid.frequency.value = 250;
+      lowMid.Q.value = 1.2;
+
+      const highMid = ctx.createBiquadFilter();
+      highMid.type = 'peaking';
+      highMid.frequency.value = 1000;
+      highMid.Q.value = 1.2;
+
+      const treble = ctx.createBiquadFilter();
+      treble.type = 'highshelf';
+      treble.frequency.value = 8000;
+
+      subBass.gain.value = eqValues.subBass;
+      lowMid.gain.value = eqValues.lowMid;
+      highMid.gain.value = eqValues.highMid;
+      treble.gain.value = eqValues.treble;
+
+      subBass.connect(lowMid);
+      lowMid.connect(highMid);
+      highMid.connect(treble);
+      treble.connect(analyser);
+
+      eqFiltersRef.current = { subBass, lowMid, highMid, treble };
+      wiredAnalyserRef.current = analyser;
+    } catch {
+      // Keep UI sliders active even if audio graph routing is restricted by stream CORS
+    }
+  }, [analyserRef, isPlaying, eqValues.subBass, eqValues.lowMid, eqValues.highMid, eqValues.treble]);
+
+  useEffect(() => {
+    const filters = eqFiltersRef.current;
+    if (!filters) return;
+    filters.subBass.gain.value = eqValues.subBass;
+    filters.lowMid.gain.value = eqValues.lowMid;
+    filters.highMid.gain.value = eqValues.highMid;
+    filters.treble.gain.value = eqValues.treble;
+  }, [eqValues]);
+
+  const handleEqChange = (bandId: EqBandConfig['id'], nextGain: number) => {
+    setEqValues((prev) => ({ ...prev, [bandId]: nextGain }));
+  };
+
+  const handleResetEq = () => {
+    setEqValues(DEFAULT_EQ);
+  };
 
   const openConnectModal = (tab: ConnectModalTab) => {
     setConnectModalTab(tab);
@@ -200,7 +343,7 @@ export default function App() {
       <header className="relative z-20 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-3 sm:pt-5 pb-2 flex items-center justify-between gap-4 sm:gap-8">
         {/* Zone 1: Single-line Wordmark */}
         <a
-          href="/"
+          href="./"
           className="text-base sm:text-xl font-extrabold tracking-tight text-gold-gradient whitespace-nowrap shrink-0"
         >
           Intercontinental Web Radio
@@ -332,7 +475,9 @@ export default function App() {
               className="mb-4 rounded-xl px-4 py-2.5 bg-white/[0.06] border border-[#f5c542]/40 text-[#fff3b0] text-xs sm:text-sm font-medium flex items-center justify-between gap-3"
             >
               <div className="flex items-center gap-2.5 min-w-0">
-                <Mic className={`w-4 h-4 shrink-0 ${isListeningVoice ? 'text-red-400' : 'text-[#f5c542]'}`} />
+                <Mic
+                  className={`w-4 h-4 shrink-0 ${isListeningVoice ? 'text-red-400' : 'text-[#f5c542]'}`}
+                />
                 <span className="truncate">{voiceFeedback}</span>
               </div>
               <button
@@ -347,8 +492,65 @@ export default function App() {
 
           {/* Responsive 2-column Console on Tablet/Desktop, Single-column Ergonomic on Smartphone */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-stretch">
-            {/* Left Stage: Multi-Color LCD Display */}
+            {/* Left Stage: Radio Studio Monitor above LCD Spectrum Analyzer + 4-Band Equalizer */}
             <div className="lg:col-span-7 flex flex-col justify-between gap-4">
+              {/* Studio Monitor Window above Spectrum Display */}
+              <section
+                aria-label="Visor do estúdio de rádio"
+                className="relative rounded-2xl overflow-hidden border border-[#f5c542]/45 bg-[#120e06] shadow-[0_10px_28px_rgba(0,0,0,0.55)]"
+              >
+                <div className="relative h-32 sm:h-40 w-full overflow-hidden">
+                  <img
+                    src={studioImgSrc}
+                    alt="Estúdio de rádio da Intercontinental Web Radio"
+                    onError={() => {
+                      if (studioImgSrc !== FALLBACK_STUDIO_SVG) {
+                        setStudioImgSrc(FALLBACK_STUDIO_SVG);
+                      }
+                    }}
+                    className="w-full h-full object-cover object-center"
+                  />
+                  <div
+                    className="absolute inset-0 bg-gradient-to-t from-[#0d0a04] via-[#0d0a04]/35 to-transparent"
+                    aria-hidden="true"
+                  />
+
+                  <div className="absolute top-2.5 left-3 right-3 flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/70 border border-[#f5c542]/40 text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-[#fff3b0]">
+                      <Radio className="w-3 h-3 text-[#f5c542]" />
+                      <span>Estúdio de Rádio</span>
+                    </span>
+
+                    <span
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider border ${
+                        isPlaying && isOnline
+                          ? 'bg-red-600/85 border-red-300/60 text-white'
+                          : 'bg-black/70 border-[#f5c542]/30 text-[#d2c29e]'
+                      }`}
+                    >
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${
+                          isPlaying && isOnline ? 'bg-white animate-pulse' : 'bg-[#d2c29e]'
+                        }`}
+                      />
+                      <span>{isPlaying && isOnline ? 'On Air' : 'Standby'}</span>
+                    </span>
+                  </div>
+
+                  <div className="absolute bottom-2.5 left-3 right-3 flex items-end justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-xs sm:text-sm font-extrabold text-[#fff9e6] truncate">
+                        {currentProgram.name}
+                      </p>
+                      <p className="text-[11px] text-[#f5c542] truncate">
+                        {track.artist} — {track.title}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              {/* Multi-Color LCD & Spectrum Analyzer */}
               <LcdDisplay
                 lcdTheme={lcdTheme}
                 onChangeTheme={setLcdTheme}
@@ -360,6 +562,79 @@ export default function App() {
                 freqDataRef={freqDataRef}
                 useRealAudioRef={useRealAudioRef}
               />
+
+              {/* 4-Band Equalizer Console */}
+              <section
+                aria-label="Equalizador de 4 bandas"
+                className="rounded-2xl bg-gradient-to-br from-[#1f190c]/95 to-[#0f0c06]/95 border border-[#f5c542]/35 p-3.5 sm:p-4 flex flex-col gap-3"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Sliders className="w-4 h-4 text-[#f5c542] shrink-0" />
+                    <span className="text-xs font-extrabold uppercase tracking-wider text-[#fff3b0]">
+                      Equalizador 4 Bandas
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {EQ_PRESETS.map((preset) => (
+                      <button
+                        key={preset.name}
+                        type="button"
+                        onClick={() => setEqValues(preset.values)}
+                        className="px-2 py-1 rounded-md bg-white/[0.06] hover:bg-[#f5c542]/20 border border-[#f5c542]/25 text-[10px] font-bold text-[#fff3b0] transition cursor-pointer"
+                      >
+                        {preset.name}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={handleResetEq}
+                      title="Zerar equalização"
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-white/[0.05] hover:bg-white/[0.12] border border-[#f5c542]/25 text-[10px] font-bold text-[#d2c29e] transition cursor-pointer"
+                    >
+                      <RotateCcw className="w-3 h-3 text-[#f5c542]" />
+                      <span>Reset</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  {EQ_BANDS.map((band) => {
+                    const dbValue = eqValues[band.id];
+                    return (
+                      <div
+                        key={band.id}
+                        className="rounded-xl bg-black/45 border border-[#f5c542]/20 p-2.5 flex flex-col justify-between gap-1.5"
+                      >
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-[11px] font-extrabold text-[#fff9e6] truncate">
+                            {band.label}
+                          </span>
+                          <span className="text-[10px] font-bold text-[#f5c542] tabular-nums">
+                            {dbValue > 0 ? `+${dbValue}dB` : `${dbValue}dB`}
+                          </span>
+                        </div>
+
+                        <input
+                          type="range"
+                          min={-12}
+                          max={12}
+                          step={1}
+                          value={dbValue}
+                          onChange={(e) => handleEqChange(band.id, Number(e.target.value))}
+                          aria-label={`${band.label} (${band.freqLabel})`}
+                          className="volume-slider w-full"
+                        />
+
+                        <span className="text-[10px] font-semibold text-[#d2c29e] text-center">
+                          {band.freqLabel}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
 
               {/* Subtle unboxed status & active output line under LCD */}
               <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-[#d2c29e]">
@@ -456,7 +731,11 @@ export default function App() {
                   title="Compartilhar"
                   className="min-h-[48px] min-w-[48px] rounded-xl bg-black/45 border border-[#f5c542]/25 hover:bg-white/10 flex items-center justify-center text-[#f5c542] active:scale-95 transition cursor-pointer shrink-0"
                 >
-                  {shareFeedback ? <Check className="w-4 h-4 text-emerald-400" /> : <Share2 className="w-4 h-4" />}
+                  {shareFeedback ? (
+                    <Check className="w-4 h-4 text-emerald-400" />
+                  ) : (
+                    <Share2 className="w-4 h-4" />
+                  )}
                 </button>
               </div>
 
