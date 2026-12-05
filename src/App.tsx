@@ -325,7 +325,7 @@ export default function App() {
   const isDiscSpinning = isPlaying && isOnline && !isMuted;
 
   return (
-    <div className="relative min-h-dvh w-full flex flex-col justify-between overflow-x-hidden">
+    <div className="radio-premium relative min-h-dvh w-full flex flex-col justify-between overflow-x-hidden">
       <style>{`
         @keyframes vinylSpin {
           from { transform: rotate(0deg); }
@@ -333,6 +333,94 @@ export default function App() {
         }
         .vinyl-spin {
           animation: vinylSpin 5.5s linear infinite;
+        }
+
+        /* INTERCONTINENTAL INFINITY — visual identity layer */
+        .radio-premium {
+          isolation: isolate;
+          color: #f8f4e9;
+          background:
+            radial-gradient(ellipse at 12% 8%, rgba(31, 111, 150, .19), transparent 34%),
+            radial-gradient(ellipse at 88% 82%, rgba(195, 145, 35, .16), transparent 38%),
+            linear-gradient(135deg, #050914 0%, #0a1020 48%, #090b12 100%);
+        }
+        .radio-premium::before {
+          content: "";
+          position: fixed;
+          inset: 0;
+          z-index: -1;
+          pointer-events: none;
+          opacity: .16;
+          background-image:
+            linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+          background-size: 42px 42px;
+          mask-image: linear-gradient(to bottom, black, transparent 88%);
+        }
+        .radio-premium header a {
+          letter-spacing: -.035em;
+          text-shadow: 0 0 24px rgba(245,197,66,.2);
+        }
+        .radio-premium main > div {
+          position: relative;
+          overflow: hidden;
+          border-color: rgba(245,197,66,.58);
+          background:
+            radial-gradient(ellipse at 0% 0%, rgba(36,128,170,.13), transparent 42%),
+            linear-gradient(145deg, rgba(17,25,42,.97), rgba(8,12,22,.98) 58%, rgba(25,20,12,.97));
+          box-shadow: 0 30px 90px rgba(0,0,0,.58), 0 0 55px rgba(44,140,190,.09), 0 0 35px rgba(212,175,55,.12);
+          backdrop-filter: blur(22px);
+        }
+        .radio-premium main > div::before {
+          content: "";
+          position: absolute;
+          inset: 0;
+          pointer-events: none;
+          border-radius: inherit;
+          background: linear-gradient(115deg, rgba(255,255,255,.055), transparent 24%, transparent 72%, rgba(245,197,66,.045));
+        }
+        .radio-premium section {
+          transition: border-color .25s ease, box-shadow .25s ease, transform .25s ease;
+        }
+        .radio-premium section:hover {
+          border-color: rgba(245,197,66,.58);
+          box-shadow: 0 12px 32px rgba(0,0,0,.22), 0 0 22px rgba(65,157,198,.07);
+        }
+        .radio-premium button {
+          transition: transform .18s ease, filter .18s ease, background-color .18s ease, border-color .18s ease;
+        }
+        .radio-premium button:hover {
+          filter: brightness(1.12);
+        }
+        .radio-premium button:focus-visible,
+        .radio-premium input:focus-visible {
+          outline: 2px solid #f5c542;
+          outline-offset: 3px;
+        }
+        .radio-premium .bg-gold-liquid {
+          background: linear-gradient(135deg, #fff0a8 0%, #e9bd48 38%, #b9821e 72%, #f6d879 100%);
+          box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 5px 18px rgba(202,153,39,.22);
+        }
+        .radio-premium .text-gold-gradient {
+          background: linear-gradient(110deg, #fff2b4 0%, #eac45b 42%, #fff8d9 68%, #c48a25 100%);
+          -webkit-background-clip: text;
+          background-clip: text;
+          color: transparent;
+        }
+        .radio-premium .volume-slider {
+          accent-color: #e8bd4c;
+          cursor: pointer;
+        }
+        .radio-premium audio {
+          display: none;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .radio-premium *, .radio-premium *::before, .radio-premium *::after {
+            animation-duration: .01ms !important;
+            animation-iteration-count: 1 !important;
+            scroll-behavior: auto !important;
+            transition-duration: .01ms !important;
+          }
         }
       `}</style>
 
