@@ -6,6 +6,7 @@ import {
   Clock,
   Disc3,
   Download,
+  ExternalLink,
   Heart,
   History,
   Mic,
@@ -18,6 +19,7 @@ import {
   RotateCcw,
   RotateCw,
   Search,
+  Send,
   Share2,
   Sliders,
   Sparkles,
@@ -77,48 +79,6 @@ const EQ_PRESETS: ReadonlyArray<{
   { name: 'Vocal', values: { subBass: -2, lowMid: 2, highMid: 6, treble: 4 } },
   { name: 'Liquid Gold', values: { subBass: 5, lowMid: 2, highMid: 4, treble: 6 } },
 ];
-
-const FALLBACK_STUDIO_SVG =
-  'data:image/svg+xml;utf8,' +
-  encodeURIComponent(`
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 300" width="800" height="300">
-    <defs>
-      <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="#191308"/>
-        <stop offset="50%" stop-color="#0b0905"/>
-        <stop offset="100%" stop-color="#221909"/>
-      </linearGradient>
-      <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0%" stop-color="#b8860b"/>
-        <stop offset="50%" stop-color="#fff3b0"/>
-        <stop offset="100%" stop-color="#d4af37"/>
-      </linearGradient>
-    </defs>
-    <rect width="800" height="300" fill="url(#bg)"/>
-    <circle cx="630" cy="110" r="110" fill="#f5c542" opacity="0.09"/>
-    <rect x="44" y="42" width="215" height="145" rx="14" fill="#120f08" stroke="url(#gold)" stroke-width="2.5"/>
-    <rect x="62" y="60" width="179" height="82" rx="8" fill="#1c1509"/>
-    <circle cx="112" cy="101" r="24" fill="none" stroke="#f5c542" stroke-width="2.5"/>
-    <circle cx="192" cy="101" r="24" fill="none" stroke="#f5c542" stroke-width="2.5"/>
-    <rect x="88" y="156" width="126" height="12" rx="6" fill="#f5c542" opacity="0.35"/>
-    <rect x="330" y="185" width="410" height="72" rx="12" fill="#171208" stroke="#d4af37" stroke-opacity="0.5" stroke-width="2"/>
-    <g fill="#f5c542" opacity="0.85">
-      <rect x="360" y="200" width="10" height="42" rx="3"/>
-      <rect x="385" y="200" width="10" height="42" rx="3"/>
-      <rect x="410" y="200" width="10" height="42" rx="3"/>
-      <rect x="435" y="200" width="10" height="42" rx="3"/>
-      <rect x="460" y="200" width="10" height="42" rx="3"/>
-      <rect x="485" y="200" width="10" height="42" rx="3"/>
-    </g>
-    <line x1="630" y1="220" x2="630" y2="128" stroke="url(#gold)" stroke-width="6" stroke-linecap="round"/>
-    <ellipse cx="630" cy="96" rx="28" ry="38" fill="#231b0b" stroke="url(#gold)" stroke-width="3"/>
-    <line x1="612" y1="88" x2="648" y2="88" stroke="#f5c542" stroke-width="2"/>
-    <line x1="612" y1="98" x2="648" y2="98" stroke="#f5c542" stroke-width="2"/>
-    <line x1="612" y1="108" x2="648" y2="108" stroke="#f5c542" stroke-width="2"/>
-    <text x="330" y="78" fill="#fff3b0" font-family="Arial, sans-serif" font-size="24" font-weight="800" letter-spacing="2">ESTÚDIO INTERCONTINENTAL</text>
-    <text x="330" y="108" fill="#d2c29e" font-family="Arial, sans-serif" font-size="15" font-weight="600">CONTROLE DE ÁUDIO · TRANSMISSÃO 24H</text>
-  </svg>
-`);
 
 export default function App() {
   const isOnline = useOnlineStatus();
@@ -189,13 +149,14 @@ export default function App() {
   const { isInstallable, isInstalled, install } = usePWAInstall();
   const [rightTab, setRightTab] = useState<'now' | 'history' | 'chat'>('now');
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [localChatInput, setLocalChatInput] = useState('');
   const [searchModalOpen, setSearchModalOpen] = useState(false);
+  const [quickGoogleOpen, setQuickGoogleOpen] = useState(false);
   const [connectModalOpen, setConnectModalOpen] = useState(false);
   const [connectModalTab, setConnectModalTab] = useState<ConnectModalTab>('cast');
   const [syncSpinning, setSyncSpinning] = useState(false);
   const [shareFeedback, setShareFeedback] = useState(false);
   const [artistImgError, setArtistImgError] = useState(false);
-  const [studioImgSrc, setStudioImgSrc] = useState('./estudio-radio.jpg');
   const [eqValues, setEqValues] = useState<EqValues>(DEFAULT_EQ);
 
   const eqFiltersRef = useRef<Record<EqBandConfig['id'], BiquadFilterNode> | null>(null);
@@ -265,6 +226,49 @@ export default function App() {
     setEqValues(DEFAULT_EQ);
   };
 
+  const googleSearchQuery = encodeURIComponent(`${track.title} ${track.artist} ${track.album}`);
+  const googleSearchUrl = `https://www.google.com/search?q=${googleSearchQuery}`;
+
+  const handleOpenMusicSearch = () => {
+    setSearchModalOpen(true);
+    setQuickGoogleOpen(true);
+  };
+
+  const buildAssistantReply = (promptText: string): string => {
+    const q = promptText.toLowerCase();
+    if (q.includes('música') || q.includes('musica') || q.includes('tocando') || q.includes('artista') || q.includes('álbum') || q.includes('album')) {
+      return `Agora está tocando "${track.title}" de ${track.artist} (Disco: ${track.album}) no programa ${currentProgram.name}.`;
+    }
+    if (q.includes('próximo') || q.includes('proximo') || q.includes('programação') || q.includes('programacao')) {
+      return `O programa atual é ${currentProgram.name} (${currentProgram.timeRange} · ${currentProgram.genre}) e o próximo é ${nextProgram.name}.`;
+    }
+    if (q.includes('equalizador') || q.includes('grave') || q.includes('agudo') || q.includes('som')) {
+      return `O equalizador de 4 bandas está ativo (${eqValues.subBass}dB Graves, ${eqValues.lowMid}dB Méd-Baix, ${eqValues.highMid}dB Méd-Alt, ${eqValues.treble}dB Agudos). Você também pode usar os presets Flat, Bass Boost, Vocal ou Liquid Gold.`;
+    }
+    return `Intercontinental Web Radio: no ar "${track.title}" — ${track.artist}, programa ${currentProgram.name}. Pergunte sobre a música atual, o próximo programa ou o equalizador.`;
+  };
+
+  const handleSendLocalAssistantMessage = (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = localChatInput.trim();
+    if (!clean) return;
+
+    const userMsg: ChatMessage = {
+      id: `user-${Date.now()}`,
+      role: 'user',
+      text: clean,
+    } as ChatMessage;
+
+    const botMsg: ChatMessage = {
+      id: `assistant-${Date.now() + 1}`,
+      role: 'assistant',
+      text: buildAssistantReply(clean),
+    } as ChatMessage;
+
+    setChatMessages((prev) => [...prev, userMsg, botMsg]);
+    setLocalChatInput('');
+  };
+
   const openConnectModal = (tab: ConnectModalTab) => {
     setConnectModalTab(tab);
     setConnectModalOpen(true);
@@ -318,8 +322,20 @@ export default function App() {
           ? 'NO AR'
           : 'PAUSADO';
 
+  const isDiscSpinning = isPlaying && isOnline && !isMuted;
+
   return (
     <div className="relative min-h-dvh w-full flex flex-col justify-between overflow-x-hidden">
+      <style>{`
+        @keyframes vinylSpin {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
+        }
+        .vinyl-spin {
+          animation: vinylSpin 5.5s linear infinite;
+        }
+      `}</style>
+
       <FloatingNotes />
 
       {/* Warm liquid gold ambient glows */}
@@ -492,61 +508,56 @@ export default function App() {
 
           {/* Responsive 2-column Console on Tablet/Desktop, Single-column Ergonomic on Smartphone */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-stretch">
-            {/* Left Stage: Radio Studio Monitor above LCD Spectrum Analyzer + 4-Band Equalizer */}
+            {/* Left Stage: Spinning Turntable Disc above LCD Spectrum Analyzer + 4-Band Equalizer */}
             <div className="lg:col-span-7 flex flex-col justify-between gap-4">
-              {/* Studio Monitor Window above Spectrum Display */}
+              {/* Spinning Vinyl Turntable Window above Spectrum Display */}
               <section
-                aria-label="Visor do estúdio de rádio"
-                className="relative rounded-2xl overflow-hidden border border-[#f5c542]/45 bg-[#120e06] shadow-[0_10px_28px_rgba(0,0,0,0.55)]"
+                aria-label="Visor de disco girando"
+                className="relative rounded-2xl border border-[#f5c542]/45 bg-gradient-to-br from-[#1b1509] via-[#0d0a04] to-[#171208] px-4 py-3.5 shadow-[0_10px_28px_rgba(0,0,0,0.55)] flex items-center justify-between gap-4"
               >
-                <div className="relative h-32 sm:h-40 w-full overflow-hidden">
-                  <img
-                    src={studioImgSrc}
-                    alt="Estúdio de rádio da Intercontinental Web Radio"
-                    onError={() => {
-                      if (studioImgSrc !== FALLBACK_STUDIO_SVG) {
-                        setStudioImgSrc(FALLBACK_STUDIO_SVG);
-                      }
-                    }}
-                    className="w-full h-full object-cover object-center"
-                  />
+                <div className="flex items-center gap-3.5 min-w-0">
                   <div
-                    className="absolute inset-0 bg-gradient-to-t from-[#0d0a04] via-[#0d0a04]/35 to-transparent"
-                    aria-hidden="true"
-                  />
-
-                  <div className="absolute top-2.5 left-3 right-3 flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/70 border border-[#f5c542]/40 text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-[#fff3b0]">
-                      <Radio className="w-3 h-3 text-[#f5c542]" />
-                      <span>Estúdio de Rádio</span>
-                    </span>
-
-                    <span
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider border ${
-                        isPlaying && isOnline
-                          ? 'bg-red-600/85 border-red-300/60 text-white'
-                          : 'bg-black/70 border-[#f5c542]/30 text-[#d2c29e]'
-                      }`}
-                    >
-                      <span
-                        className={`w-1.5 h-1.5 rounded-full ${
-                          isPlaying && isOnline ? 'bg-white animate-pulse' : 'bg-[#d2c29e]'
-                        }`}
-                      />
-                      <span>{isPlaying && isOnline ? 'On Air' : 'Standby'}</span>
-                    </span>
-                  </div>
-
-                  <div className="absolute bottom-2.5 left-3 right-3 flex items-end justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="text-xs sm:text-sm font-extrabold text-[#fff9e6] truncate">
-                        {currentProgram.name}
-                      </p>
-                      <p className="text-[11px] text-[#f5c542] truncate">
-                        {track.artist} — {track.title}
-                      </p>
+                    className={`w-20 h-20 sm:w-24 sm:h-24 rounded-full border-2 border-[#f5c542]/75 bg-[radial-gradient(circle_at_center,#29200c_0%,#110e07_34%,#1c160a_36%,#0b0905_55%,#1b1509_57%,#090704_78%,#241c0b_80%,#090704_100%)] shadow-[0_0_24px_rgba(245,197,66,0.28)] flex items-center justify-center shrink-0 ${
+                      isDiscSpinning ? 'vinyl-spin' : ''
+                    }`}
+                  >
+                    <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gold-liquid border border-[#fff3b0] flex items-center justify-center text-[#161104] shadow-inner">
+                      <div className="w-2.5 h-2.5 rounded-full bg-[#161104]" />
                     </div>
                   </div>
+
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-[#f5c542]">
+                        {isDiscSpinning ? 'Disco Girando' : 'Disco em Espera'}
+                      </span>
+                      <span
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider border ${
+                          isPlaying && isOnline
+                            ? 'bg-red-600/80 border-red-300/60 text-white'
+                            : 'bg-black/60 border-[#f5c542]/25 text-[#d2c29e]'
+                        }`}
+                      >
+                        <span
+                          className={`w-1.5 h-1.5 rounded-full ${
+                            isPlaying && isOnline ? 'bg-white animate-pulse' : 'bg-[#d2c29e]'
+                          }`}
+                        />
+                        <span>{isPlaying && isOnline ? 'On Air' : 'Standby'}</span>
+                      </span>
+                    </div>
+
+                    <p className="text-sm sm:text-base font-extrabold text-[#fff9e6] truncate mt-0.5">
+                      {track.title}
+                    </p>
+                    <p className="text-xs text-[#d2c29e] truncate">
+                      {track.artist} · {currentProgram.name}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="hidden sm:flex items-center gap-2 text-[#f5c542]/80 shrink-0">
+                  <Disc3 className={`w-6 h-6 ${isDiscSpinning ? 'animate-spin' : ''}`} />
                 </div>
               </section>
 
@@ -739,7 +750,7 @@ export default function App() {
                 </button>
               </div>
 
-              {/* Track + Program Metadata OR Recent History */}
+              {/* Track + Program Metadata OR Recent History OR AI Chat */}
               {rightTab === 'now' ? (
                 <section
                   aria-label="Informações da música e programa atual"
@@ -807,15 +818,29 @@ export default function App() {
                     </div>
                   </div>
 
-                  {/* Google Search Grounding Trigger */}
-                  <button
-                    type="button"
-                    onClick={() => setSearchModalOpen(true)}
-                    className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.11] border border-[#f5c542]/30 text-xs font-bold text-[#fff3b0] flex items-center justify-center gap-2 transition cursor-pointer"
-                  >
-                    <Search className="w-3.5 h-3.5 text-[#f5c542] shrink-0" />
-                    <span>Pesquisar sobre esta música no Google</span>
-                  </button>
+                  {/* Google Search Grounding + Direct Google Search Link */}
+                  <div className="flex flex-col gap-2">
+                    <button
+                      type="button"
+                      onClick={handleOpenMusicSearch}
+                      className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.11] border border-[#f5c542]/30 text-xs font-bold text-[#fff3b0] flex items-center justify-center gap-2 transition cursor-pointer"
+                    >
+                      <Search className="w-3.5 h-3.5 text-[#f5c542] shrink-0" />
+                      <span>Pesquisar sobre esta música no Google</span>
+                    </button>
+
+                    {quickGoogleOpen && (
+                      <a
+                        href={googleSearchUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="w-full min-h-[38px] px-3 py-1.5 rounded-xl bg-[#f5c542]/15 hover:bg-[#f5c542]/25 border border-[#f5c542]/45 text-[11px] font-bold text-[#fff9e6] flex items-center justify-center gap-1.5 transition"
+                      >
+                        <span>Abrir resultados diretos no Google</span>
+                        <ExternalLink className="w-3.5 h-3.5 text-[#f5c542] shrink-0" />
+                      </a>
+                    )}
+                  </div>
                 </section>
               ) : rightTab === 'history' ? (
                 <section
@@ -853,12 +878,57 @@ export default function App() {
                   )}
                 </section>
               ) : (
-                <RadioAssistantChat
-                  messages={chatMessages}
-                  onMessagesChange={setChatMessages}
-                  track={track}
-                  programName={currentProgram.name}
-                />
+                <div className="rounded-2xl bg-gradient-to-br from-[#241d0e]/90 to-[#100d07]/95 border border-[#f5c542]/35 p-3.5 flex flex-col gap-2.5 max-h-[260px]">
+                  <RadioAssistantChat
+                    messages={chatMessages}
+                    onMessagesChange={setChatMessages}
+                    track={track}
+                    programName={currentProgram.name}
+                  />
+
+                  <div className="space-y-1.5 max-h-28 overflow-y-auto pr-1 text-xs">
+                    {chatMessages.map((msg, idx) => {
+                      const text =
+                        typeof (msg as { text?: unknown }).text === 'string'
+                          ? (msg as { text: string }).text
+                          : typeof (msg as { content?: unknown }).content === 'string'
+                            ? (msg as { content: string }).content
+                            : '';
+                      if (!text) return null;
+                      const isUser = (msg as { role?: string }).role === 'user';
+                      return (
+                        <div
+                          key={(msg as { id?: string }).id ?? idx}
+                          className={`rounded-xl px-2.5 py-1.5 ${
+                            isUser
+                              ? 'bg-[#f5c542]/20 text-[#fff9e6] ml-4'
+                              : 'bg-black/45 border border-[#f5c542]/20 text-[#d2c29e] mr-4'
+                          }`}
+                        >
+                          {text}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <form onSubmit={handleSendLocalAssistantMessage} className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={localChatInput}
+                      onChange={(e) => setLocalChatInput(e.target.value)}
+                      placeholder="Pergunte sobre a música ou programa..."
+                      className="flex-1 min-h-[38px] px-3 rounded-xl bg-black/50 border border-[#f5c542]/30 text-xs text-[#fff9e6] placeholder:text-[#d2c29e]/60 focus:outline-none focus:border-[#f5c542]"
+                    />
+                    <button
+                      type="submit"
+                      aria-label="Enviar mensagem para o Chat IA"
+                      className="min-h-[38px] px-3 rounded-xl bg-gold-liquid text-[#161104] text-xs font-extrabold flex items-center justify-center gap-1 cursor-pointer shrink-0"
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                      <span>Enviar</span>
+                    </button>
+                  </form>
+                </div>
               )}
 
               {/* Ergonomic Player Controls (Thumb-Zone Friendly >= 48px hitboxes) */}
